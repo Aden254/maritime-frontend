@@ -19,22 +19,49 @@ export default function App() {
     const [searchQuery, setSearchQuery] = useState('');
     const [searchResults, setSearchResults] = useState([]);
 
+    // Compute stats helper so we can reuse it on updates
+    const computeStats = (data) => ({
+        total: data.length,
+        underway: data.filter(v => parseFloat(v.speed) > 0.5).length,
+        anchored: data.filter(v => parseFloat(v.speed) <= 0.5).length,
+    });
+
     useEffect(() => {
+        // 1. Initial load
         fetch(`${API}/api/vessels`)
             .then(res => res.json())
             .then(data => {
                 setVessels(data);
-                setStats({
-                    total: data.length,
-                    underway: data.filter(v => parseFloat(v.speed) > 0.5).length,
-                    anchored: data.filter(v => parseFloat(v.speed) <= 0.5).length,
-                });
+                setStats(computeStats(data));
                 setLoading(false);
             })
             .catch(err => {
                 setError(err.message);
                 setLoading(false);
             });
+
+        // 2. Live updates via SSE
+        const es = new EventSource(`${API}/api/vessels/stream`);
+        es.onmessage = (e) => {
+            const update = JSON.parse(e.data);
+            setVessels(prev => {
+                const idx = prev.findIndex(v => v.mmsi === update.mmsi);
+                let next;
+                if (idx >= 0) {
+                    next = [...prev];
+                    next[idx] = { ...prev[idx], ...update };
+                } else {
+                    next = [update, ...prev];
+                }
+                setStats(computeStats(next));
+                return next;
+            });
+        };
+        es.onerror = () => {
+            console.warn('[SSE] Connection lost — will auto-retry');
+        };
+
+        return () => es.close();
     }, []);
 
     const handleVesselClick = async (vessel) => {
@@ -369,7 +396,7 @@ export default function App() {
                     color: 'var(--text-secondary)',
                     fontSize: '10px', marginTop: '2px'
                 }}>
-                    AIS Data — US Waters — 2023-01-01
+                    Live AIS Data — Global
                 </div>
             </div>
 
