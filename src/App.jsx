@@ -29,8 +29,12 @@ export default function App() {
     useEffect(() => {
         // 1. Initial load
         fetch(`${API}/api/vessels`)
-            .then(res => res.json())
+            .then(res => {
+                if (!res.ok) throw new Error(`Server error ${res.status}`);
+                return res.json();
+            })
             .then(data => {
+                if (!Array.isArray(data)) throw new Error('Unexpected response from API');
                 setVessels(data);
                 setStats(computeStats(data));
                 setLoading(false);
@@ -45,6 +49,7 @@ export default function App() {
         es.onmessage = (e) => {
             const update = JSON.parse(e.data);
             setVessels(prev => {
+                if (!Array.isArray(prev)) return prev;
                 const idx = prev.findIndex(v => v.mmsi === update.mmsi);
                 let next;
                 if (idx >= 0) {
