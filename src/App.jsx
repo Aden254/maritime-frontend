@@ -163,9 +163,9 @@ export default function App() {
     </div>
 
     {[
-        { id: 'map',      label: '🗺️  Live Map'       },
-        { id: 'ports',    label: '🏭  Port Analytics'  },
-        { id: 'anomaly',  label: '⚠️  Anomalies'       },
+        { id: 'map',      icon: '◉', label: 'Live Map'       },
+        { id: 'ports',    icon: '≡', label: 'Port Analytics'  },
+        { id: 'anomaly',  icon: '△', label: 'Anomalies'       },
     ].map(tab => (
         <button
             key={tab.id}
@@ -189,7 +189,7 @@ export default function App() {
                 whiteSpace: 'nowrap'
             }}
         >
-            {tab.label}
+            {tab.icon} {tab.label}
         </button>
     ))}
 </div>
